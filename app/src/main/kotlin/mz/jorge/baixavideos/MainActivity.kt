@@ -98,7 +98,7 @@ private fun AppRoot() {
     Column(Modifier.fillMaxSize().background(BackgroundColor)) {
         Spacer(Modifier.height(28.dp))
         Text(
-            "All Status media- Saver",
+            "All Status Saver",
             color = Color.White,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
