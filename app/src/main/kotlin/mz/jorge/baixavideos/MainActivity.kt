@@ -45,6 +45,7 @@ import androidx.compose.material.TabRow
 import androidx.compose.material.Text
 import androidx.compose.material.darkColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +77,9 @@ private val FacebookBlue = Color(0xFF5B9BF8)
 private val WhatsAppGreen = Color(0xFF25D366)
 
 private enum class Source { TIKTOK, FACEBOOK }
+
+// Evita pedir a permissão automaticamente mais do que uma vez por sessão.
+private var permissionAutoAsked = false
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -272,7 +279,45 @@ private fun WhatsAppTab() {
         if (!granted) message = "Sem a permissão não é possível ler os status."
     }
 
-    // Procura automaticamente ao abrir a aba (e assim que a permissão for dada)
+    fun requestPermission() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + context.packageName),
+                    )
+                )
+            } catch (e: Exception) {
+                context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+            message = "Ative a permissão e volte ao app."
+        } else {
+            permissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+
+    // Ao regressar ao app (ex.: das Definições), reverifica a permissão e processa logo.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = StatusFinder.hasPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Pede a permissão automaticamente ao abrir (uma vez por sessão), sem esperar pelo toque.
+    LaunchedEffect(Unit) {
+        if (!hasPermission && !permissionAutoAsked) {
+            permissionAutoAsked = true
+            requestPermission()
+        }
+    }
+
+    // Procura automaticamente quando há permissão (e assim que for concedida).
     LaunchedEffect(hasPermission) {
         if (hasPermission) rescan()
     }
@@ -286,23 +331,7 @@ private fun WhatsAppTab() {
             )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        try {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    Uri.parse("package:" + context.packageName),
-                                )
-                            )
-                        } catch (e: Exception) {
-                            context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                        }
-                        message = "Ative a permissão e volte ao app."
-                    } else {
-                        permissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-                    }
-                },
+                onClick = { requestPermission() },
                 colors = ButtonDefaults.buttonColors(backgroundColor = WhatsAppGreen),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
