@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de Privacidade — All Status Saver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #F5F8F6;
+    --surface: #FFFFFF;
+    --text: #14201B;
+    --muted: #566A61;
+    --accent: #0F8A46;
+    --accent-soft: #E6F4EC;
+    --border: #E0E8E3;
+    --rule: #ECF1EE;
+    --shadow: 0 1px 2px rgba(20, 32, 27, .04), 0 8px 30px rgba(20, 32, 27, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1512;
+      --surface: #151F1A;
+      --text: #E9F0EB;
+      --muted: #9BB0A5;
+      --accent: #35C46E;
+      --accent-soft: #17271E;
+      --border: #253229;
+      --rule: #1C271F;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 34px rgba(0, 0, 0, .35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1512;
+    --surface: #151F1A;
+    --text: #E9F0EB;
+    --muted: #9BB0A5;
+    --accent: #35C46E;
+    --accent-soft: #17271E;
+    --border: #253229;
+    --rule: #1C271F;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 34px rgba(0, 0, 0, .35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(2rem, 5vw, 4.5rem) clamp(1.15rem, 4vw, 2rem) 5rem;
+  }
+
+  .eyebrow {
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 .9rem;
+  }
+  h1 {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(2.1rem, 6vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.4rem;
+    font-size: .92rem;
+    color: var(--muted);
+    padding-bottom: 1.8rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  .summary {
+    margin: 2rem 0 2.6rem;
+    padding: 1.3rem 1.4rem;
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .summary p { margin: 0; font-size: .98rem; }
+  .summary .k {
+    display: block;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: .45rem;
+  }
+
+  section { margin-top: 2.5rem; }
+  h2 {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 600;
+    font-size: 1.4rem;
+    letter-spacing: -.005em;
+    margin: 0 0 .7rem;
+    display: flex;
+    align-items: baseline;
+    gap: .7rem;
+  }
+  h2 .num {
+    font-family: "Public Sans", sans-serif;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    padding-top: .1rem;
+  }
+  p { margin: 0 0 1rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+  ul { margin: 0 0 1rem; padding-left: 0; list-style: none; }
+  li { position: relative; padding-left: 1.5rem; margin-bottom: .55rem; }
+  li::before {
+    content: "";
+    position: absolute;
+    left: .15rem;
+    top: .68em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  li b { font-weight: 600; }
+
+  .pill {
+    display: inline-block;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: .12rem .55rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--rule);
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  footer a { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Política de Privacidade</p>
+  <h1>All Status Saver</h1>
+  <div class="meta">
+    <span>Última atualização: <b>20 de agosto de 2026</b></span>
+    <span>Contacto: <b>jorgesitoe@uem.ac.mz</b></span>
+  </div>
+
+  <div class="summary">
+    <p><span class="k">Em resumo</span>O <b>All Status Saver</b> não cria contas, não mostra anúncios e <b>não recolhe nem envia os teus dados pessoais</b> para os nossos servidores. Tudo o que guardas fica no teu telefone. As únicas ligações à internet acontecem quando colas um link do TikTok ou do Facebook para baixar um vídeo.</p>
+  </div>
+
+  <section>
+    <h2><span class="num">1</span>Âmbito</h2>
+    <p>Esta política explica como o aplicativo <b>All Status Saver</b> ("o app", "nós") trata a informação quando o utilizas. Ao instalar e usar o app, concordas com o descrito abaixo.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>A que o app acede no teu dispositivo</h2>
+    <ul>
+      <li><b>Status do WhatsApp:</b> o app lê a pasta onde o WhatsApp guarda os status (fotos e vídeos) que já viste, para os mostrar numa grelha. Estes ficheiros já existem no teu telefone — o app apenas os lê e, se tocares em <span class="pill">Salvar</span>, copia-os para a pasta <b>Downloads</b>.</li>
+      <li><b>Links que colas:</b> quando colas um link do TikTok ou do Facebook, o app usa esse link para obter o vídeo.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>Dados que recolhemos</h2>
+    <p><b>Nenhum.</b> O app não pede registo, não tem login, não recolhe o teu nome, email, localização, contactos nem identificadores do dispositivo, e não usa ferramentas de análise (analytics) nem publicidade. Não temos servidores que guardem informação tua.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>Serviços de terceiros</h2>
+    <p>Para obter vídeos, o link que colas é enviado a serviços externos, aos quais se aplicam as políticas de privacidade próprias:</p>
+    <ul>
+      <li><b>TikTok:</b> o link é enviado ao serviço <b>tikwm.com</b>, que devolve o vídeo sem marca de água.</li>
+      <li><b>Facebook:</b> o app acede diretamente à página pública do vídeo nos servidores do Facebook para extrair o link do vídeo.</li>
+    </ul>
+    <p>Só é enviado o link que tu forneces — nunca dados pessoais teus.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>Permissões e porquê</h2>
+    <ul>
+      <li><b>Acesso ao armazenamento:</b> necessário para ler os ficheiros de status do WhatsApp e para guardar as mídias que escolhes na pasta Downloads.</li>
+      <li><b>Internet:</b> necessário apenas para baixar os vídeos do TikTok e do Facebook a partir dos links que colas.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>Onde ficam os teus ficheiros</h2>
+    <p>Todas as mídias guardadas ficam <b>exclusivamente no teu dispositivo</b>, na pasta pública de Downloads. Nada é carregado para a internet nem partilhado connosco. Tu controlas esses ficheiros e podes apagá-los a qualquer momento.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span>Crianças</h2>
+    <p>O app não se destina a crianças menores de 13 anos e não recolhe intencionalmente dados de menores.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span>Direitos de autor</h2>
+    <p>O app destina-se a uso pessoal. Guardar ou baixar conteúdo de terceiros pode violar os termos de serviço dessas plataformas e/ou direitos de autor. Deves usar o app apenas com conteúdo próprio ou com a devida autorização. És responsável pela forma como usas o conteúdo obtido.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span>Alterações a esta política</h2>
+    <p>Podemos atualizar esta política ocasionalmente. A data de "Última atualização" no topo indica a versão em vigor. Alterações significativas serão refletidas nesta página.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">10</span>Contacto</h2>
+    <p>Para qualquer questão sobre esta política ou sobre o app, contacta:<br>
+    <a href="mailto:jorgesitoe@uem.ac.mz">jorgesitoe@uem.ac.mz</a></p>
+  </section>
+
+  <footer>
+    <p>All Status Saver — desenvolvido por Jorge Sitoe Júnior. Esta página serve como política de privacidade oficial do aplicativo na Google Play.</p>
+  </footer>
+</div>
+</body>
+</html>
