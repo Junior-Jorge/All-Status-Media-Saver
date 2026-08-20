@@ -72,9 +72,8 @@ dependencies {
     implementation("androidx.compose.material:material")
     implementation("androidx.activity:activity-compose:1.9.3")
 
-    // Rede + extração de vídeos
+    // Rede + extração de vídeos (TikTok/Facebook)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.24.3")
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
 }

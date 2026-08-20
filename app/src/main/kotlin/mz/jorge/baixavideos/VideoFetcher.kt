@@ -1,15 +1,7 @@
 package mz.jorge.baixavideos
 
 import okhttp3.OkHttpClient
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.downloader.Downloader
-import org.schabi.newpipe.extractor.downloader.Request
-import org.schabi.newpipe.extractor.downloader.Response
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
@@ -18,43 +10,13 @@ const val USER_AGENT =
 
 data class FetchResult(val title: String, val url: String, val ext: String, val mime: String)
 
-/** Descobre o link direto do vídeo (YouTube via NewPipeExtractor, TikTok via API tikwm). */
+/** Descobre o link direto do vídeo (TikTok via API tikwm, Facebook via HTML público). */
 object VideoFetcher {
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
-
-    @Volatile
-    private var initialized = false
-
-    private fun ensureInit() {
-        if (!initialized) {
-            synchronized(this) {
-                if (!initialized) {
-                    NewPipe.init(NewPipeDownloader(client))
-                    initialized = true
-                }
-            }
-        }
-    }
-
-    fun fetchYouTube(url: String, audioOnly: Boolean): FetchResult {
-        ensureInit()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, url.trim())
-        return if (audioOnly) {
-            val best = info.audioStreams.maxByOrNull { it.averageBitrate }
-                ?: throw Exception("Nenhum áudio disponível para este vídeo")
-            FetchResult(info.name, best.content, "m4a", "audio/mp4")
-        } else {
-            val best = info.videoStreams
-                .filter { !it.isVideoOnly }
-                .maxByOrNull { it.getResolution().filter(Char::isDigit).toIntOrNull() ?: 0 }
-                ?: throw Exception("Nenhum formato de vídeo disponível")
-            FetchResult(info.name, best.content, "mp4", "video/mp4")
-        }
-    }
 
     /**
      * Extrai o link direto do vídeo a partir do HTML da página do Facebook.
@@ -167,42 +129,5 @@ object VideoFetcher {
         val fullUrl = if (play.startsWith("http")) play else "https://www.tikwm.com$play"
         val title = data.optString("title").ifEmpty { "tiktok_" + data.optString("id", "video") }
         return FetchResult(title, fullUrl, "mp4", "video/mp4")
-    }
-}
-
-/** Implementação de rede (OkHttp) exigida pelo NewPipeExtractor. */
-class NewPipeDownloader(private val client: OkHttpClient) : Downloader() {
-
-    override fun execute(request: Request): Response {
-        val httpMethod = request.httpMethod()
-        val dataToSend = request.dataToSend()
-        val requestBody = dataToSend?.toRequestBody(null, 0, dataToSend.size)
-
-        val builder = okhttp3.Request.Builder()
-            .method(httpMethod, requestBody)
-            .url(request.url())
-            .addHeader("User-Agent", USER_AGENT)
-
-        request.headers().forEach { (name, values) ->
-            if (values.size > 1) {
-                builder.removeHeader(name)
-                values.forEach { builder.addHeader(name, it) }
-            } else if (values.size == 1) {
-                builder.header(name, values[0])
-            }
-        }
-
-        client.newCall(builder.build()).execute().use { response ->
-            if (response.code == 429) {
-                throw ReCaptchaException("reCaptcha Challenge requested", request.url())
-            }
-            return Response(
-                response.code,
-                response.message,
-                response.headers.toMultimap(),
-                response.body?.string(),
-                response.request.url.toString(),
-            )
-        }
     }
 }

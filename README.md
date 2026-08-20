@@ -5,7 +5,6 @@ Aplicativo Android leve (~9 MB) para baixar vídeos e guardar mídias das princi
 ## Funcionalidades
 
 - **💬 WhatsApp** — mostra os status (fotos e vídeos) vistos no telefone numa grelha com pré-visualização e guarda-os com um toque.
-- **▶️ YouTube** — baixa vídeos e Shorts (com opção de baixar só o áudio em M4A), via NewPipeExtractor.
 - **🎵 TikTok** — baixa vídeos **sem marca de água**.
 - **📘 Facebook** — baixa vídeos e Reels públicos.
 
@@ -30,7 +29,7 @@ O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
 | Ficheiro | Papel |
 |---|---|
 | `MainActivity.kt` | Interface (abas, grelha de status, downloads) |
-| `VideoFetcher.kt` | Extração dos links de YouTube / TikTok / Facebook |
+| `VideoFetcher.kt` | Extração dos links de TikTok / Facebook |
 | `StatusFinder.kt` | Localiza os status do WhatsApp no armazenamento |
 | `Saver.kt` | Guarda ficheiros em Downloads via MediaStore |
 

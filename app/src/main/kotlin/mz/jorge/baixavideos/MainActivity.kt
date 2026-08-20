@@ -68,12 +68,11 @@ import kotlinx.coroutines.withContext
 
 private val BackgroundColor = Color(0xFF14141B)
 private val SurfaceColor = Color(0xFF1E1E28)
-private val YouTubeRed = Color(0xFFFF5252)
 private val TikTokCyan = Color(0xFF00E5FF)
 private val FacebookBlue = Color(0xFF5B9BF8)
 private val WhatsAppGreen = Color(0xFF25D366)
 
-private enum class Source { YOUTUBE, TIKTOK, FACEBOOK }
+private enum class Source { TIKTOK, FACEBOOK }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,7 +109,7 @@ private fun AppRoot() {
             backgroundColor = SurfaceColor,
             contentColor = Color.White,
         ) {
-            val tabs = listOf("WhatsApp", "YouTube", "TikTok", "Facebook")
+            val tabs = listOf("WhatsApp", "TikTok", "Facebook")
             tabs.forEachIndexed { index, name ->
                 Tab(
                     selected = selectedTab == index,
@@ -124,24 +123,15 @@ private fun AppRoot() {
         when (selectedTab) {
             0 -> WhatsAppTab()
             1 -> DownloadTab(
-                accent = YouTubeRed,
-                hint = "Cole aqui o link do YouTube",
-                note = "Funciona com vídeos e Shorts. Ficheiros vão para Downloads/BaixaVideos.",
-                allowAudioOnly = true,
-                source = Source.YOUTUBE,
-            )
-            2 -> DownloadTab(
                 accent = TikTokCyan,
                 hint = "Cole aqui o link do TikTok",
                 note = "Os vídeos do TikTok são baixados SEM marca de água.",
-                allowAudioOnly = false,
                 source = Source.TIKTOK,
             )
-            3 -> DownloadTab(
+            2 -> DownloadTab(
                 accent = FacebookBlue,
                 hint = "Cole aqui o link do Facebook",
                 note = "Funciona com vídeos e Reels públicos do Facebook.",
-                allowAudioOnly = false,
                 source = Source.FACEBOOK,
             )
         }
@@ -153,12 +143,10 @@ private fun DownloadTab(
     accent: Color,
     hint: String,
     note: String,
-    allowAudioOnly: Boolean,
     source: Source,
 ) {
     val context = LocalContext.current
     var url by remember { mutableStateOf("") }
-    var audioOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
     var status by remember { mutableStateOf("") }
@@ -181,12 +169,6 @@ private fun DownloadTab(
             ),
         )
         Spacer(Modifier.height(6.dp))
-        if (allowAudioOnly) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = audioOnly, onCheckedChange = { audioOnly = it })
-                Text("Baixar só o áudio (M4A)", fontSize = 14.sp, color = Color.White)
-            }
-        }
         Text(note, color = Color.Gray, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
 
@@ -205,7 +187,6 @@ private fun DownloadTab(
                         val result = when (source) {
                             Source.TIKTOK -> VideoFetcher.fetchTikTok(link)
                             Source.FACEBOOK -> VideoFetcher.fetchFacebook(link)
-                            Source.YOUTUBE -> VideoFetcher.fetchYouTube(link, audioOnly)
                         }
                         status = "Baixando: ${result.title}"
                         val fileName = Saver.sanitizeFileName(result.title) + "." + result.ext
