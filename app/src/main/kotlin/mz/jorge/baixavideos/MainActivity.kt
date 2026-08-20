@@ -110,21 +110,13 @@ private fun AppRoot() {
             backgroundColor = SurfaceColor,
             contentColor = Color.White,
         ) {
-            val tabs = listOf(
-                "💬" to "WhatsApp",
-                "▶️" to "YouTube",
-                "🎵" to "TikTok",
-                "📘" to "Facebook",
-            )
-            tabs.forEachIndexed { index, (icon, name) ->
+            val tabs = listOf("WhatsApp", "YouTube", "TikTok", "Facebook")
+            tabs.forEachIndexed { index, name ->
                 Tab(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
                     text = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(icon, fontSize = 18.sp)
-                            Text(name, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                        }
+                        Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     },
                 )
             }

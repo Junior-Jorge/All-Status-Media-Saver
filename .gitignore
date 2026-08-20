@@ -3,3 +3,13 @@ build/
 .idea/
 local.properties
 *.iml
+
+# Segredos de assinatura — NUNCA versionar
+keystore.properties
+*.jks
+*.keystore
+
+# Artefactos do Kotlin/Gradle e logs de crash
+.kotlin/
+hs_err_pid*.log
+replay_pid*.log
