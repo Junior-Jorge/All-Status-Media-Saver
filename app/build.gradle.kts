@@ -18,7 +18,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "mz.jorge.baixavideos"
+        applicationId = "mz.jorge.allstatussaver"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
