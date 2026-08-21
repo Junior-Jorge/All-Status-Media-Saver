@@ -79,7 +79,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
 
                 val fileName = Saver.sanitizeFileName(result.title) + "." + result.ext
                 val savedAs = withContext(Dispatchers.IO) {
-                    Saver.downloadUrl(context, result.url, fileName, result.mime) { fraction ->
+                    Saver.downloadUrl(context, result.url, fileName, result.mime, result.referer) { fraction ->
                         // Só repinta a cada 1%: um vídeo de 50 MB gerava centenas
                         // de escritas de estado, uma por bloco de 64 KB.
                         if (fraction - ui.progress >= 0.01f || fraction >= 1f) {

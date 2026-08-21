@@ -61,14 +61,22 @@ object Saver {
         fileUrl: String,
         fileName: String,
         mime: String,
+        referer: String,
         onProgress: (Float) -> Unit,
     ): String {
         val request = okhttp3.Request.Builder()
             .url(fileUrl)
+            // Sem Referer da origem, os CDN de vídeo respondem 403 e o download
+            // falhava depois de a extração do link já ter corrido bem.
+            .header("Referer", referer)
             .header("User-Agent", USER_AGENT)
+            .header("Accept", "video/mp4,video/*;q=0.9,*/*;q=0.8")
+            .header("Accept-Language", "en-US,en;q=0.9,pt;q=0.8")
             .build()
         return VideoFetcher.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Exception("Falha no download (HTTP ${response.code})")
+            if (!response.isSuccessful) {
+                throw Exception(VideoFetcher.httpErrorMessage(response.code, "O servidor do vídeo"))
+            }
             val body = response.body ?: throw Exception("Resposta vazia do servidor")
             saveStream(context, body.byteStream(), body.contentLength(), fileName, mime, onProgress)
         }

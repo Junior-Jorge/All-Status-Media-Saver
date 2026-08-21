@@ -8,10 +8,37 @@ import java.util.concurrent.TimeUnit
 const val USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
-data class FetchResult(val title: String, val url: String, val ext: String, val mime: String)
+data class FetchResult(
+    val title: String,
+    val url: String,
+    val ext: String,
+    val mime: String,
+    /** Muitos CDN de vídeo recusam o pedido (403) sem um Referer da origem. */
+    val referer: String,
+)
 
 /** Descobre o link direto do vídeo (TikTok via API tikwm, Facebook via HTML público). */
 object VideoFetcher {
+
+    private const val TIKWM_REFERER = "https://www.tikwm.com/"
+    private const val FACEBOOK_REFERER = "https://www.facebook.com/"
+
+    /** O serviço gratuito aceita 1 pedido por segundo; damos folga. */
+    private const val RATE_LIMIT_PAUSE_MS = 1500L
+    private const val RATE_LIMIT_ATTEMPTS = 3
+
+    /**
+     * Traduz um código HTTP para algo que o utilizador perceba.
+     * "HTTP 403" não diz nada a ninguém.
+     */
+    internal fun httpErrorMessage(code: Int, what: String): String = when (code) {
+        401, 403 -> "$what recusou o pedido. O vídeo pode ser privado, ou o serviço "  +
+            "está a bloquear pedidos neste momento. Tenta daqui a um minuto."
+        404 -> "$what não encontrou este vídeo. Confirma que o link está completo."
+        429 -> "Demasiados pedidos seguidos. Espera um minuto e tenta outra vez."
+        in 500..599 -> "$what está com problemas neste momento. Tenta mais tarde."
+        else -> "$what respondeu HTTP $code"
+    }
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -109,7 +136,9 @@ object VideoFetcher {
             .header("Upgrade-Insecure-Requests", "1")
             .build()
         return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Exception("Facebook respondeu HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                throw Exception(httpErrorMessage(response.code, "O Facebook"))
+            }
             response.body?.string() ?: throw Exception("Página vazia do Facebook")
         }
     }
@@ -128,7 +157,7 @@ object VideoFetcher {
             ?.takeIf { it.isNotEmpty() }
             ?: "facebook_video"
 
-        return FetchResult(title, videoUrl, "mp4", "video/mp4")
+        return FetchResult(title, videoUrl, "mp4", "video/mp4", FACEBOOK_REFERER)
     }
 
     /**
@@ -154,18 +183,41 @@ object VideoFetcher {
         val request = okhttp3.Request.Builder()
             .url(api)
             .header("User-Agent", USER_AGENT)
+            .header("Referer", TIKWM_REFERER)
+            .header("Accept", "application/json, text/plain, */*")
             .build()
-        val body = client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Exception("Serviço TikTok respondeu HTTP ${response.code}")
-            response.body?.string() ?: throw Exception("Resposta vazia do serviço TikTok")
+
+        var lastRateLimitError: Exception? = null
+        repeat(RATE_LIMIT_ATTEMPTS) { attempt ->
+            if (attempt > 0) Thread.sleep(RATE_LIMIT_PAUSE_MS)
+            val body = client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw Exception(httpErrorMessage(response.code, "O serviço de TikTok"))
+                }
+                response.body?.string() ?: throw Exception("Resposta vazia do serviço TikTok")
+            }
+            try {
+                return parseTikTok(body)
+            } catch (e: RateLimitedException) {
+                // O limite gratuito é 1 pedido/segundo e chega como HTTP 200 com
+                // um JSON de erro; vale sempre a pena repetir em vez de desistir.
+                lastRateLimitError = e
+            }
         }
-        return parseTikTok(body)
+        throw lastRateLimitError ?: Exception("Não foi possível contactar o serviço de TikTok")
     }
+
+    /** Erro transitório: o serviço pediu para abrandar. */
+    internal class RateLimitedException(message: String) : Exception(message)
 
     internal fun parseTikTok(body: String): FetchResult {
         val json = JSONObject(body)
         if (json.optInt("code", -1) != 0) {
-            throw Exception("TikTok: " + json.optString("msg", "link inválido ou serviço indisponível"))
+            val message = json.optString("msg", "link inválido ou serviço indisponível")
+            if (message.contains("limit", ignoreCase = true)) {
+                throw RateLimitedException("O serviço está a limitar os pedidos. A tentar de novo…")
+            }
+            throw Exception("TikTok: $message")
         }
         val data = json.getJSONObject("data")
         // "play" / "hdplay" são as versões SEM marca de água
@@ -173,6 +225,6 @@ object VideoFetcher {
         if (play.isEmpty()) throw Exception("Não foi possível obter o vídeo sem marca de água")
         val fullUrl = if (play.startsWith("http")) play else "https://www.tikwm.com$play"
         val title = data.optString("title").ifEmpty { "tiktok_" + data.optString("id", "video") }
-        return FetchResult(title, fullUrl, "mp4", "video/mp4")
+        return FetchResult(title, fullUrl, "mp4", "video/mp4", TIKWM_REFERER)
     }
 }

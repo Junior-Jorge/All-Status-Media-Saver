@@ -1,6 +1,7 @@
 package mz.jorge.baixavideos
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -124,5 +125,50 @@ class VideoFetcherTest {
     @Test(expected = Exception::class)
     fun `tiktok propaga o erro do servico`() {
         VideoFetcher.parseTikTok("""{"code":-1,"msg":"url parse err"}""")
+    }
+
+    @Test
+    fun `traduz codigos HTTP para linguagem humana`() {
+        val proibido = VideoFetcher.httpErrorMessage(403, "O servidor do vídeo")
+        val naoEncontrado = VideoFetcher.httpErrorMessage(404, "O servidor do vídeo")
+        val servidor = VideoFetcher.httpErrorMessage(503, "O servidor do vídeo")
+
+        // O que interessa é não aparecer "HTTP 403" cru ao utilizador.
+        assertFalse(proibido.contains("HTTP"))
+        assertFalse(naoEncontrado.contains("HTTP"))
+        assertFalse(servidor.contains("HTTP"))
+        assertTrue(proibido.contains("recusou"))
+    }
+
+    @Test
+    fun `codigo desconhecido cai no formato generico`() {
+        assertTrue(VideoFetcher.httpErrorMessage(418, "O serviço").contains("418"))
+    }
+
+    @Test(expected = VideoFetcher.RateLimitedException::class)
+    fun `limite de ritmo do tikwm e tratado como erro transitorio`() {
+        // Chega como HTTP 200 com um JSON de erro, e deve poder ser repetido.
+        VideoFetcher.parseTikTok("""{"code":-1,"msg":"Free Api Limit: 1 request/second."}""")
+    }
+
+    @Test(expected = Exception::class)
+    fun `erro definitivo do tiktok nao e tratado como transitorio`() {
+        try {
+            VideoFetcher.parseTikTok("""{"code":-1,"msg":"Url parsing is failed!"}""")
+        } catch (e: VideoFetcher.RateLimitedException) {
+            throw AssertionError("não devia ser classificado como limite de ritmo")
+        }
+    }
+
+    @Test
+    fun `o resultado leva o referer da origem`() {
+        val html = """{"playable_url":"https:\/\/fb\/v.mp4"}"""
+
+        assertTrue(VideoFetcher.extractFacebookVideo(html)!!.referer.contains("facebook.com"))
+
+        val tiktok = VideoFetcher.parseTikTok(
+            """{"code":0,"data":{"id":"7","title":"x","play":"https://cdn/a.mp4"}}"""
+        )
+        assertTrue(tiktok.referer.contains("tikwm.com"))
     }
 }
