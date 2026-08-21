@@ -3,6 +3,7 @@ package mz.jorge.baixavideos
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,13 +15,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -72,6 +76,7 @@ private val CONTENT_MAX_WIDTH = 560.dp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             MaterialTheme(
                 colors = darkColors(
@@ -91,8 +96,16 @@ private fun AppRoot() {
     // rememberSaveable: a aba escolhida sobrevive à rotação do ecrã.
     var selectedTab by rememberSaveable { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().background(BackgroundColor)) {
-        Spacer(Modifier.height(28.dp))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(BackgroundColor)
+            // O fundo pinta de bordo a bordo, o conteúdo recolhe para dentro das
+            // barras de sistema. Com targetSdk 35+ o edge-to-edge é obrigatório;
+            // o Spacer fixo de 28.dp que aqui estava dava 73 px contra uma barra
+            // de estado de 142 px, e o título ficava por baixo dela.
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
         Text(
             stringResource(R.string.app_name),
             color = Color.White,
