@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -64,6 +65,9 @@ private val SurfaceColor = Color(0xFF1E1E28)
 private val TikTokCyan = Color(0xFF00E5FF)
 private val FacebookBlue = Color(0xFF5B9BF8)
 private val WhatsAppGreen = Color(0xFF25D366)
+
+// Acima disto o conteúdo deixa de ser legível e passa a parecer esticado.
+private val CONTENT_MAX_WIDTH = 560.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,7 +147,12 @@ private fun DownloadTab(accent: Color, hint: String, note: String, source: Sourc
         viewModel.toasts.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      // Sem limite, num tablet o campo de link esticava por todo o ecrã.
+      Column(Modifier.widthIn(max = CONTENT_MAX_WIDTH)) {
         OutlinedTextField(
             value = ui.url,
             onValueChange = { ui.url = it },
@@ -193,6 +202,7 @@ private fun DownloadTab(accent: Color, hint: String, note: String, source: Sourc
         if (ui.status.isNotEmpty()) {
             Text(ui.status, fontSize = 13.sp, color = Color.White)
         }
+      }
     }
 }
 
@@ -236,7 +246,7 @@ private fun WhatsAppTab() {
             Button(
                 onClick = { folderPicker.launch(viewModel.initialPickerUri) },
                 colors = ButtonDefaults.buttonColors(backgroundColor = WhatsAppGreen),
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH).height(48.dp),
             ) {
                 Text(
                     stringResource(R.string.folder_choose),
@@ -245,7 +255,10 @@ private fun WhatsAppTab() {
                 )
             }
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Button(
                     onClick = { viewModel.rescan() },
                     enabled = !viewModel.scanning,
@@ -284,7 +297,9 @@ private fun WhatsAppTab() {
         Spacer(Modifier.height(10.dp))
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            // Adaptive e não Fixed(2): num tablet de 10 polegadas duas colunas
+            // davam dois cartões enormes. Assim o número de colunas segue a largura.
+            columns = GridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
