@@ -173,7 +173,7 @@
   <p class="eyebrow">Política de Privacidade</p>
   <h1>All Status Saver</h1>
   <div class="meta">
-    <span>Última atualização: <b>20 de agosto de 2026</b></span>
+    <span>Última atualização: <b>21 de agosto de 2026</b></span>
     <span>Contacto: <b>jorgesitoe@uem.ac.mz</b></span>
   </div>
 
@@ -189,7 +189,7 @@
   <section>
     <h2><span class="num">2</span>A que o app acede no teu dispositivo</h2>
     <ul>
-      <li><b>Status do WhatsApp:</b> o app lê a pasta onde o WhatsApp guarda os status (fotos e vídeos) que já viste, para os mostrar numa grelha. Estes ficheiros já existem no teu telefone — o app apenas os lê e, se tocares em <span class="pill">Salvar</span>, copia-os para a pasta <b>Downloads</b>.</li>
+      <li><b>Status do WhatsApp:</b> na primeira utilização escolhes tu, no seletor do sistema Android, a pasta onde o WhatsApp guarda os status. O app lê <b>apenas essa pasta</b> — não tem acesso ao resto do telefone. Estes ficheiros já existem no teu dispositivo; o app mostra-os numa grelha e, se tocares em <span class="pill">Guardar</span>, copia-os para a pasta <b>Downloads</b>.</li>
       <li><b>Links que colas:</b> quando colas um link do TikTok ou do Facebook, o app usa esse link para obter o vídeo.</li>
     </ul>
   </section>
@@ -212,7 +212,8 @@
   <section>
     <h2><span class="num">5</span>Permissões e porquê</h2>
     <ul>
-      <li><b>Acesso ao armazenamento:</b> necessário para ler os ficheiros de status do WhatsApp e para guardar as mídias que escolhes na pasta Downloads.</li>
+      <li><b>Pasta de status (escolhida por ti):</b> o app usa o Storage Access Framework do Android. Autorizas uma única pasta e essa autorização fica guardada até a revogares nas Definições do Android. O app <b>não</b> pede a permissão de “acesso a todos os ficheiros”.</li>
+      <li><b>Escrita em Downloads:</b> em Android 10 e superior é feita pelo MediaStore, sem permissão nenhuma. Em Android 9 e anteriores usa a permissão de escrita no armazenamento, limitada a essas versões.</li>
       <li><b>Internet:</b> necessário apenas para baixar os vídeos do TikTok e do Facebook a partir dos links que colas.</li>
     </ul>
   </section>
