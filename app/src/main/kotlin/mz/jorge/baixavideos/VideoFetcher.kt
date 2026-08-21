@@ -19,6 +19,38 @@ object VideoFetcher {
         .build()
 
     /**
+     * Captura o valor de uma chave JSON aceitando aspas escapadas no meio.
+     *
+     * O padrão ingénuo ("(.*?)") parava na primeira aspa mesmo escapada, deixando
+     * a captura a terminar em barra invertida e rebentando o parser mais à frente.
+     */
+    private fun jsonKey(key: String): Regex =
+        Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+    /** Variante com a chave sem aspas, usada no HTML antigo do Facebook. */
+    private fun bareKey(key: String): Regex =
+        Regex(Regex.escape(key) + "\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+    private val videoUrlPatterns: List<Regex> by lazy {
+        listOf(
+            jsonKey("browser_native_hd_url"),
+            jsonKey("browser_native_sd_url"),
+            jsonKey("playable_url_quality_hd"),
+            jsonKey("playable_url"),
+            bareKey("hd_src"),
+            bareKey("sd_src"),
+        )
+    }
+
+    private val titlePatterns: List<Regex> by lazy {
+        listOf(
+            Regex("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]*)\""),
+            Regex("<meta[^>]+content=\"([^\"]*)\"[^>]+property=\"og:title\""),
+            Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL),
+        )
+    }
+
+    /**
      * Extrai o link direto do vídeo a partir do HTML da página do Facebook.
      * Funciona com vídeos e Reels públicos (vídeos privados exigem login).
      * Tenta vários domínios do Facebook porque os links partilhados variam
@@ -26,9 +58,27 @@ object VideoFetcher {
      */
     fun fetchFacebook(rawInput: String): FetchResult {
         // Aproveita só o link, mesmo que venha texto junto (ex.: partilha do WhatsApp)
-        val link = Regex("""https?://\S+""").find(rawInput)?.value?.trimEnd('.', ',', ')', ']')
+        val link = Regex("https?://\\S+").find(rawInput)?.value?.trimEnd('.', ',', ')', ']')
             ?: throw Exception("Link inválido. Cole o link completo do vídeo.")
 
+        var lastError: Exception? = null
+        for (candidate in domainCandidates(link)) {
+            try {
+                val result = extractFacebookVideo(fetchHtml(candidate))
+                if (result != null) return result
+                lastError = Exception(
+                    "Vídeo não encontrado na página. Verifique se o vídeo é público " +
+                        "(vídeos privados exigem login)."
+                )
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: Exception("Não foi possível baixar este vídeo do Facebook")
+    }
+
+    /** Os links partilhados variam de domínio; vale a pena tentar os equivalentes. */
+    internal fun domainCandidates(link: String): Set<String> {
         val candidates = linkedSetOf(link)
         when {
             link.contains("web.facebook.com") -> {
@@ -43,21 +93,7 @@ object VideoFetcher {
                 candidates.add(link.replace("://facebook.com", "://www.facebook.com"))
             }
         }
-
-        var lastError: Exception? = null
-        for (candidate in candidates) {
-            try {
-                val html = fetchHtml(candidate)
-                val result = extractFacebookVideo(html)
-                if (result != null) return result
-                lastError = Exception(
-                    "Vídeo não encontrado na página. Verifique se o vídeo é público (vídeos privados exigem login)."
-                )
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        throw lastError ?: Exception("Não foi possível baixar este vídeo do Facebook")
+        return candidates
     }
 
     private fun fetchHtml(url: String): String {
@@ -78,34 +114,39 @@ object VideoFetcher {
         }
     }
 
-    private fun extractFacebookVideo(html: String): FetchResult? {
-        val patterns = listOf(
-            "\"browser_native_hd_url\":\"(.*?)\"",
-            "\"browser_native_sd_url\":\"(.*?)\"",
-            "\"playable_url_quality_hd\":\"(.*?)\"",
-            "\"playable_url\":\"(.*?)\"",
-            "hd_src:\"(.*?)\"",
-            "sd_src:\"(.*?)\"",
-        )
-        var videoUrl: String? = null
-        for (pattern in patterns) {
-            val captured = Regex(pattern).find(html)?.groupValues?.get(1)
-            if (!captured.isNullOrEmpty()) {
-                videoUrl = unescapeJsonString(captured)
-                break
-            }
-        }
-        if (videoUrl == null) return null
+    internal fun extractFacebookVideo(html: String): FetchResult? {
+        val videoUrl = videoUrlPatterns
+            .firstNotNullOfOrNull { pattern -> pattern.find(html)?.groupValues?.get(1) }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { unescapeJsonString(it) }
+            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+            ?: return null
 
-        val title = Regex("<meta property=\"og:title\" content=\"(.*?)\"").find(html)?.groupValues?.get(1)
-            ?: Regex("<title>(.*?)</title>").find(html)?.groupValues?.get(1)
+        val title = titlePatterns
+            .firstNotNullOfOrNull { pattern -> pattern.find(html)?.groupValues?.get(1) }
+            ?.let { unescapeHtml(it).trim() }
+            ?.takeIf { it.isNotEmpty() }
             ?: "facebook_video"
+
         return FetchResult(title, videoUrl, "mp4", "video/mp4")
     }
 
-    /** Desfaz escapes JSON (\/ e % etc.) de um URL extraído do HTML. */
-    private fun unescapeJsonString(escaped: String): String =
-        JSONObject("{\"v\":\"$escaped\"}").getString("v")
+    /**
+     * Desfaz escapes JSON de um URL extraído do HTML.
+     * Se o JSON vier malformado, cai num desescape mínimo em vez de rebentar.
+     */
+    internal fun unescapeJsonString(escaped: String): String =
+        runCatching { JSONObject("{\"v\":\"$escaped\"}").getString("v") }
+            .getOrElse { escaped.replace("\\/", "/") }
+
+    internal fun unescapeHtml(text: String): String = text
+        .replace("&quot;", "\"")
+        .replace("&#039;", "'")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
 
     fun fetchTikTok(url: String): FetchResult {
         val api = "https://www.tikwm.com/api/?url=" +
@@ -118,6 +159,10 @@ object VideoFetcher {
             if (!response.isSuccessful) throw Exception("Serviço TikTok respondeu HTTP ${response.code}")
             response.body?.string() ?: throw Exception("Resposta vazia do serviço TikTok")
         }
+        return parseTikTok(body)
+    }
+
+    internal fun parseTikTok(body: String): FetchResult {
         val json = JSONObject(body)
         if (json.optInt("code", -1) != 0) {
             throw Exception("TikTok: " + json.optString("msg", "link inválido ou serviço indisponível"))
