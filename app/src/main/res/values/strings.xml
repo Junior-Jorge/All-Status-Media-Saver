@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">All Status Saver</string>
+
+    <!-- Abas -->
+    <string name="tab_whatsapp">WhatsApp</string>
+    <string name="tab_tiktok">TikTok</string>
+    <string name="tab_facebook">Facebook</string>
+
+    <!-- Downloads -->
+    <string name="hint_tiktok">Cole aqui o link do TikTok</string>
+    <string name="hint_facebook">Cole aqui o link do Facebook</string>
+    <string name="note_tiktok">Os vídeos do TikTok são baixados SEM marca de água.</string>
+    <string name="note_facebook">Funciona com vídeos e Reels públicos do Facebook.</string>
+    <string name="action_download">⬇  Baixar</string>
+    <string name="state_downloading">Baixando…</string>
+    <string name="error_paste_link">Cole um link primeiro.</string>
+    <string name="state_fetching">A obter informações do vídeo…</string>
+    <string name="state_downloading_title">Baixando: %1$s</string>
+    <string name="saved_to">✅ Guardado em Downloads/BaixaVideos/%1$s</string>
+    <string name="saved_toast">✅ Vídeo guardado em Downloads/BaixaVideos</string>
+    <string name="error_generic">❌ Erro: %1$s</string>
+    <string name="error_unknown">falha desconhecida</string>
+
+    <!-- Pasta de status (SAF) -->
+    <string name="folder_needed">Para mostrar os status, escolhe a pasta onde o WhatsApp os guarda. Basta uma vez — o app guarda a autorização.</string>
+    <string name="folder_choose">Escolher pasta de status</string>
+    <string name="folder_change">Mudar pasta</string>
+    <string name="folder_picker_hint">Na janela seguinte, confirma a pasta <b>.Statuses</b> e toca em “Usar esta pasta”.</string>
+    <string name="folder_wrong">Essa pasta não parece a dos status. Escolhe a pasta chamada “.Statuses”.</string>
+    <string name="folder_denied">Sem escolher a pasta não é possível mostrar os status.</string>
+    <string name="scan_searching">A procurar status…</string>
+    <string name="scan_refresh">🔄  Atualizar status</string>
+    <string name="scan_empty">Nenhum status encontrado. Abre o WhatsApp, vê os status e toca em Atualizar.</string>
+    <string name="scan_found">%1$d status encontrados. Toca em Guardar.</string>
+
+    <!-- Cartão de status -->
+    <string name="card_save">Guardar</string>
+    <string name="card_saved">✓ Guardado</string>
+    <string name="card_saving">…</string>
+    <string name="card_share">Partilhar</string>
+    <string name="thumb_video">Miniatura de vídeo</string>
+    <string name="thumb_image">Miniatura de imagem</string>
+    <string name="error_saving">❌ Erro ao guardar: %1$s</string>
+    <string name="error_saving_short">❌ Erro ao guardar</string>
+    <string name="share_chooser">Partilhar com</string>
+</resources>

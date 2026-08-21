@@ -1,14 +1,6 @@
 package mz.jorge.baixavideos
 
-import android.content.Intent
-import android.graphics.BitmapFactory
-import android.media.ThumbnailUtils
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
-import android.provider.Settings
-import android.util.Size
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,12 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,15 +26,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Checkbox
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
-import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.Tab
 import androidx.compose.material.TabRow
 import androidx.compose.material.Text
+import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.darkColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,36 +41,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val BackgroundColor = Color(0xFF14141B)
 private val SurfaceColor = Color(0xFF1E1E28)
 private val TikTokCyan = Color(0xFF00E5FF)
 private val FacebookBlue = Color(0xFF5B9BF8)
 private val WhatsAppGreen = Color(0xFF25D366)
-
-private enum class Source { TIKTOK, FACEBOOK }
-
-// Evita pedir a permissão automaticamente mais do que uma vez por sessão.
-private var permissionAutoAsked = false
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,12 +84,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot() {
-    var selectedTab by remember { mutableStateOf(0) }
+    // rememberSaveable: a aba escolhida sobrevive à rotação do ecrã.
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
 
     Column(Modifier.fillMaxSize().background(BackgroundColor)) {
         Spacer(Modifier.height(28.dp))
         Text(
-            "All Status Saver",
+            stringResource(R.string.app_name),
             color = Color.White,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -116,14 +101,16 @@ private fun AppRoot() {
             backgroundColor = SurfaceColor,
             contentColor = Color.White,
         ) {
-            val tabs = listOf("WhatsApp", "TikTok", "Facebook")
+            val tabs = listOf(
+                stringResource(R.string.tab_whatsapp),
+                stringResource(R.string.tab_tiktok),
+                stringResource(R.string.tab_facebook),
+            )
             tabs.forEachIndexed { index, name ->
                 Tab(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
-                    text = {
-                        Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    },
+                    text = { Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp) },
                 )
             }
         }
@@ -131,14 +118,14 @@ private fun AppRoot() {
             0 -> WhatsAppTab()
             1 -> DownloadTab(
                 accent = TikTokCyan,
-                hint = "Cole aqui o link do TikTok",
-                note = "Os vídeos do TikTok são baixados SEM marca de água.",
+                hint = stringResource(R.string.hint_tiktok),
+                note = stringResource(R.string.note_tiktok),
                 source = Source.TIKTOK,
             )
             2 -> DownloadTab(
                 accent = FacebookBlue,
-                hint = "Cole aqui o link do Facebook",
-                note = "Funciona com vídeos e Reels públicos do Facebook.",
+                hint = stringResource(R.string.hint_facebook),
+                note = stringResource(R.string.note_facebook),
                 source = Source.FACEBOOK,
             )
         }
@@ -146,23 +133,20 @@ private fun AppRoot() {
 }
 
 @Composable
-private fun DownloadTab(
-    accent: Color,
-    hint: String,
-    note: String,
-    source: Source,
-) {
+private fun DownloadTab(accent: Color, hint: String, note: String, source: Source) {
     val context = LocalContext.current
-    var url by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0f) }
-    var status by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
+    // O ViewModel é da Activity, por isso o download continua ao mudar de aba.
+    val viewModel: DownloadViewModel = viewModel()
+    val ui = viewModel.stateFor(source)
+
+    LaunchedEffect(viewModel) {
+        viewModel.toasts.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
+            value = ui.url,
+            onValueChange = { ui.url = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(hint, color = Color.Gray) },
             singleLine = true,
@@ -180,64 +164,34 @@ private fun DownloadTab(
         Spacer(Modifier.height(14.dp))
 
         Button(
-            onClick = {
-                val link = url.trim()
-                if (link.isEmpty()) {
-                    status = "Cole um link primeiro."
-                    return@Button
-                }
-                busy = true
-                progress = 0f
-                status = "A obter informações do vídeo..."
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        val result = when (source) {
-                            Source.TIKTOK -> VideoFetcher.fetchTikTok(link)
-                            Source.FACEBOOK -> VideoFetcher.fetchFacebook(link)
-                        }
-                        status = "Baixando: ${result.title}"
-                        val fileName = Saver.sanitizeFileName(result.title) + "." + result.ext
-                        Saver.downloadUrl(context, result.url, fileName, result.mime) { p ->
-                            progress = p
-                        }
-                        status = "✅ Concluído! Salvo em Downloads/BaixaVideos/$fileName"
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                context,
-                                "✅ Vídeo salvo em Downloads/BaixaVideos",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        }
-                    } catch (e: Exception) {
-                        status = "❌ Erro: ${e.message ?: "falha desconhecida"}"
-                    } finally {
-                        busy = false
-                    }
-                }
-            },
-            enabled = !busy,
+            onClick = { viewModel.download(source) },
+            enabled = !ui.busy,
             colors = ButtonDefaults.buttonColors(backgroundColor = accent),
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
             Text(
-                if (busy) "Baixando..." else "⬇  Baixar",
+                if (ui.busy) {
+                    stringResource(R.string.state_downloading)
+                } else {
+                    stringResource(R.string.action_download)
+                },
                 color = Color.Black,
                 fontWeight = FontWeight.Bold,
             )
         }
 
         Spacer(Modifier.height(16.dp))
-        if (busy) {
+        if (ui.busy) {
             LinearProgressIndicator(
-                progress = progress,
+                progress = ui.progress,
                 modifier = Modifier.fillMaxWidth().height(8.dp),
                 color = accent,
                 backgroundColor = SurfaceColor,
             )
             Spacer(Modifier.height(8.dp))
         }
-        if (status.isNotEmpty()) {
-            Text(status, fontSize = 13.sp, color = Color.White)
+        if (ui.status.isNotEmpty()) {
+            Text(ui.status, fontSize = 13.sp, color = Color.White)
         }
     }
 }
@@ -245,124 +199,87 @@ private fun DownloadTab(
 @Composable
 private fun WhatsAppTab() {
     val context = LocalContext.current
-    var statusList by remember { mutableStateOf<List<StatusMedia>>(emptyList()) }
-    var scanning by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    var hasPermission by remember { mutableStateOf(StatusFinder.hasPermission(context)) }
-    val scope = rememberCoroutineScope()
+    val viewModel: StatusViewModel = viewModel()
 
-    fun rescan() {
-        if (scanning) return
-        scanning = true
-        message = "Procurando status..."
-        scope.launch(Dispatchers.IO) {
-            try {
-                val found = StatusFinder.scan()
-                statusList = found
-                message = if (found.isEmpty()) {
-                    "Nenhum status encontrado. Abra o WhatsApp, veja os status e toque em Atualizar."
-                } else {
-                    "${found.size} status encontrados. Toque em Salvar para guardar."
-                }
-            } catch (e: Exception) {
-                message = "❌ Erro: ${e.message}"
-            } finally {
-                scanning = false
-            }
-        }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> viewModel.onFolderPicked(uri) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.toasts.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasPermission = granted
-        if (!granted) message = "Sem a permissão não é possível ler os status."
-    }
-
-    fun requestPermission() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + context.packageName),
-                    )
-                )
-            } catch (e: Exception) {
-                context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-            }
-            message = "Ative a permissão e volte ao app."
-        } else {
-            permissionLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-    }
-
-    // Ao regressar ao app (ex.: das Definições), reverifica a permissão e processa logo.
+    // Ao voltar ao app depois de ver os status no WhatsApp, atualiza sozinho.
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasPermission = StatusFinder.hasPermission(context)
-            }
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.rescan()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Pede a permissão automaticamente ao abrir (uma vez por sessão), sem esperar pelo toque.
-    LaunchedEffect(Unit) {
-        if (!hasPermission && !permissionAutoAsked) {
-            permissionAutoAsked = true
-            requestPermission()
-        }
-    }
-
-    // Procura automaticamente quando há permissão (e assim que for concedida).
-    LaunchedEffect(hasPermission) {
-        if (hasPermission) rescan()
-    }
-
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        if (!hasPermission) {
+        if (viewModel.tree == null) {
             Text(
-                "Para ler os status do WhatsApp, o app precisa de permissão de acesso aos ficheiros do telefone.",
+                stringResource(R.string.folder_needed),
                 color = Color.White,
                 fontSize = 14.sp,
             )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.folder_picker_hint),
+                color = Color.Gray,
+                fontSize = 12.sp,
+            )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { requestPermission() },
+                onClick = { folderPicker.launch(viewModel.initialPickerUri) },
                 colors = ButtonDefaults.buttonColors(backgroundColor = WhatsAppGreen),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Text("Dar permissão", color = Color.Black, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { hasPermission = StatusFinder.hasPermission(context) },
-                colors = ButtonDefaults.buttonColors(backgroundColor = SurfaceColor),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Já dei a permissão ✓", color = Color.White, fontSize = 13.sp)
-            }
-        } else {
-            Button(
-                onClick = { rescan() },
-                enabled = !scanning,
-                colors = ButtonDefaults.buttonColors(backgroundColor = WhatsAppGreen),
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-            ) {
                 Text(
-                    if (scanning) "Procurando..." else "🔄  Atualizar status",
+                    stringResource(R.string.folder_choose),
                     color = Color.Black,
                     fontWeight = FontWeight.Bold,
                 )
             }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.rescan() },
+                    enabled = !viewModel.scanning,
+                    colors = ButtonDefaults.buttonColors(backgroundColor = WhatsAppGreen),
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    Text(
+                        if (viewModel.scanning) {
+                            stringResource(R.string.scan_searching)
+                        } else {
+                            stringResource(R.string.scan_refresh)
+                        },
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                    )
+                }
+                Button(
+                    onClick = { folderPicker.launch(viewModel.initialPickerUri) },
+                    colors = ButtonDefaults.buttonColors(backgroundColor = SurfaceColor),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.folder_change),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(8.dp))
-        if (message.isNotEmpty()) {
-            Text(message, fontSize = 12.sp, color = Color.Gray)
+        if (viewModel.message.isNotEmpty()) {
+            Text(viewModel.message, fontSize = 12.sp, color = Color.Gray)
         }
         Spacer(Modifier.height(10.dp))
 
@@ -372,116 +289,84 @@ private fun WhatsAppTab() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(statusList, key = { it.file.path }) { media ->
-                StatusCard(media) { msg -> message = msg }
+            items(viewModel.items, key = { it.uri.toString() }) { media ->
+                StatusCard(media, viewModel)
             }
         }
     }
 }
 
 @Composable
-private fun StatusCard(media: StatusMedia, onMessage: (String) -> Unit) {
+private fun StatusCard(media: StatusMedia, viewModel: StatusViewModel) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var thumbnail by remember(media.file.path) { mutableStateOf<ImageBitmap?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    var saved by remember(media.file.path) { mutableStateOf(false) }
-
-    LaunchedEffect(media.file.path) {
-        thumbnail = withContext(Dispatchers.IO) { loadThumbnail(media) }
+    var thumbnail by remember(media.uri) {
+        mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     }
+
+    LaunchedEffect(media.uri) {
+        thumbnail = viewModel.thumbnail(media)?.asImageBitmap()
+    }
+
+    val saved = viewModel.isSaved(media)
 
     Column(
         Modifier.background(SurfaceColor, RoundedCornerShape(10.dp)).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
             val bitmap = thumbnail
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,
-                    contentDescription = null,
+                    contentDescription = stringResource(
+                        if (media.isVideo) R.string.thumb_video else R.string.thumb_image
+                    ),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
                 )
+                if (media.isVideo) {
+                    Text("\u25B6", fontSize = 24.sp, color = Color.White)
+                }
             } else {
-                Text(if (media.isVideo) "🎬" else "🖼️", fontSize = 28.sp)
-            }
-            if (media.isVideo && bitmap != null) {
-                Text("▶", fontSize = 24.sp, color = Color.White)
+                Text(if (media.isVideo) "\uD83C\uDFAC" else "\uD83D\uDDBC", fontSize = 28.sp)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Button(
-            onClick = {
-                saving = true
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        val mime = if (media.isVideo) "video/mp4" else "image/jpeg"
-                        Saver.saveLocalFile(context, media.file, mime)
-                        saved = true
-                        onMessage("✅ Salvo em Downloads/BaixaVideos/${media.file.name}")
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                context,
-                                "✅ Salvo em Downloads/BaixaVideos",
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    } catch (e: Exception) {
-                        onMessage("❌ Erro ao salvar: ${e.message}")
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "❌ Erro ao salvar", Toast.LENGTH_SHORT).show()
-                        }
-                    } finally {
-                        saving = false
-                    }
-                }
-            },
-            enabled = !saving && !saved,
-            colors = ButtonDefaults.buttonColors(
-                backgroundColor = WhatsAppGreen,
-                disabledBackgroundColor = if (saved) Color(0xFF1B5E37) else SurfaceColor,
-            ),
-            modifier = Modifier.fillMaxWidth().height(30.dp),
-            contentPadding = PaddingValues(0.dp),
-        ) {
-            Text(
-                when {
-                    saving -> "..."
-                    saved -> "✓ Salvo"
-                    else -> "Salvar"
-                },
-                color = if (saved) Color.White else Color.Black,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
-}
 
-/** Cria a miniatura (preview) de uma foto ou de um vídeo de status. */
-private fun loadThumbnail(media: StatusMedia): ImageBitmap? = try {
-    val bitmap = if (media.isVideo) {
-        if (Build.VERSION.SDK_INT >= 29) {
-            ThumbnailUtils.createVideoThumbnail(media.file, Size(320, 320), null)
-        } else {
-            @Suppress("DEPRECATION")
-            ThumbnailUtils.createVideoThumbnail(media.file.path, MediaStore.Video.Thumbnails.MINI_KIND)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(
+                onClick = { viewModel.save(media) },
+                enabled = !saved,
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = WhatsAppGreen,
+                    disabledBackgroundColor = Color(0xFF1B5E37),
+                ),
+                modifier = Modifier.weight(1f).height(30.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    if (saved) {
+                        stringResource(R.string.card_saved)
+                    } else {
+                        stringResource(R.string.card_save)
+                    },
+                    color = if (saved) Color.White else Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Button(
+                onClick = { context.startActivity(viewModel.shareIntent(media)) },
+                colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF2B2B3A)),
+                modifier = Modifier.width(64.dp).height(30.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    stringResource(R.string.card_share),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                )
+            }
         }
-    } else {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(media.file.path, bounds)
-        val sample = maxOf(1, minOf(bounds.outWidth, bounds.outHeight) / 320)
-        BitmapFactory.decodeFile(
-            media.file.path,
-            BitmapFactory.Options().apply { inSampleSize = sample },
-        )
     }
-    bitmap?.asImageBitmap()
-} catch (e: Exception) {
-    null
 }
